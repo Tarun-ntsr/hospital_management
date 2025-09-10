@@ -2,10 +2,10 @@ from fastapi import FastAPI, HTTPException, Depends, Form
 from sqlalchemy.orm import Session
 from typing import List
 from datetime import date
+from pydantic import BaseModel
 
 from database import Base, engine, get_db
 from models import Patient, Doctor, Appointment
-from pydantic import BaseModel
 
 # -------------------
 # Pydantic Schemas
@@ -22,7 +22,6 @@ class PatientSchema(BaseModel):
     class Config:
         orm_mode = True
 
-
 class DoctorSchema(BaseModel):
     id: int
     name: str
@@ -32,7 +31,6 @@ class DoctorSchema(BaseModel):
 
     class Config:
         orm_mode = True
-
 
 class AppointmentSchema(BaseModel):
     id: int
@@ -52,13 +50,26 @@ Base.metadata.create_all(bind=engine)
 app = FastAPI()
 
 # -------------------
+# CORS for Next.js frontend
+# -------------------
+
+from fastapi.middleware.cors import CORSMiddleware
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:3000", "https://your-frontend.vercel.app"],  # add your Vercel URL
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# -------------------
 # PATIENT ROUTES
 # -------------------
 
 @app.get("/patients", response_model=List[PatientSchema])
 def read_patients(db: Session = Depends(get_db)):
     return db.query(Patient).all()
-
 
 @app.post("/patients", response_model=PatientSchema)
 def create_patient(
@@ -76,7 +87,6 @@ def create_patient(
     db.commit()
     db.refresh(new_patient)
     return new_patient
-
 
 @app.put("/patients/{id}", response_model=PatientSchema)
 def update_patient(
@@ -100,7 +110,6 @@ def update_patient(
     db.refresh(patient)
     return patient
 
-
 @app.delete("/patients/{id}")
 def delete_patient(id: int, db: Session = Depends(get_db)):
     patient = db.query(Patient).filter(Patient.id == id).first()
@@ -110,7 +119,6 @@ def delete_patient(id: int, db: Session = Depends(get_db)):
     db.commit()
     return {"message": "Patient deleted successfully"}
 
-
 # -------------------
 # DOCTOR ROUTES
 # -------------------
@@ -118,7 +126,6 @@ def delete_patient(id: int, db: Session = Depends(get_db)):
 @app.get("/doctors", response_model=List[DoctorSchema])
 def read_doctors(db: Session = Depends(get_db)):
     return db.query(Doctor).all()
-
 
 @app.post("/doctors", response_model=DoctorSchema)
 def create_doctor(
@@ -138,7 +145,6 @@ def create_doctor(
     db.commit()
     db.refresh(new_doctor)
     return new_doctor
-
 
 @app.put("/doctors/{id}", response_model=DoctorSchema)
 def update_doctor(
@@ -160,7 +166,6 @@ def update_doctor(
     db.refresh(doctor)
     return doctor
 
-
 @app.delete("/doctors/{id}")
 def delete_doctor(id: int, db: Session = Depends(get_db)):
     doctor = db.query(Doctor).filter(Doctor.id == id).first()
@@ -170,7 +175,6 @@ def delete_doctor(id: int, db: Session = Depends(get_db)):
     db.commit()
     return {"message": "Doctor deleted successfully"}
 
-
 # -------------------
 # APPOINTMENT ROUTES
 # -------------------
@@ -178,7 +182,6 @@ def delete_doctor(id: int, db: Session = Depends(get_db)):
 @app.get("/appointments", response_model=List[AppointmentSchema])
 def read_appointments(db: Session = Depends(get_db)):
     return db.query(Appointment).all()
-
 
 @app.post("/appointments", response_model=AppointmentSchema)
 def create_appointment(
@@ -198,7 +201,6 @@ def create_appointment(
     db.commit()
     db.refresh(new_appointment)
     return new_appointment
-
 
 @app.put("/appointments/{id}", response_model=AppointmentSchema)
 def update_appointment(
@@ -220,7 +222,6 @@ def update_appointment(
     db.refresh(appointment)
     return appointment
 
-
 @app.delete("/appointments/{id}")
 def delete_appointment(id: int, db: Session = Depends(get_db)):
     appointment = db.query(Appointment).filter(Appointment.id == id).first()
@@ -229,14 +230,3 @@ def delete_appointment(id: int, db: Session = Depends(get_db)):
     db.delete(appointment)
     db.commit()
     return {"message": "Appointment deleted successfully"}
-
-
-from fastapi.middleware.cors import CORSMiddleware
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["http://localhost:3000"],  # your Next.js frontend
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
